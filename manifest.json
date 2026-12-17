@@ -1,0 +1,16 @@
+{
+  "name": "AI 智慧時間管理與角色秘書",
+  "short_name": "AI 秘書",
+  "description": "結合時間管理、角色扮演、塔羅占卜與猜拳的手機小助手",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f4f6",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4712/4712035.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
