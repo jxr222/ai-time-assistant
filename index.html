@@ -123,8 +123,8 @@
         <input type="number" id="form-duration-min" value="60" min="1" placeholder="分鐘數" />
       </div>
 
-      <label>⏰ 行程前多久提醒我？（分鐘）</label>
-      <input type="number" id="form-remind" value="30" min="0" placeholder="例如：10 或 30" />
+     <label>⏰ 行程前多久提醒我？（分鐘，選填，留空則不提醒）</label>
+      <input type="number" id="form-remind" min="0" placeholder="選填，例如：10 或 30（不填則不通知）" />
 
       <div class="modal-actions">
         <button class="btn-cancel" onclick="closeScheduleModal()">取消</button>
@@ -210,38 +210,46 @@
     }
 
     async function submitScheduleForm() {
-      const name = document.getElementById("form-name").value.trim();
-      const dateVal = document.getElementById("form-date").value;
-      const timeVal = document.getElementById("form-time").value;
-      const durationMin = parseInt(document.getElementById("form-duration-min").value, 10);
-      const remindBefore = parseInt(document.getElementById("form-remind").value, 10);
+  const name = document.getElementById("form-name").value.trim();
+  const dateVal = document.getElementById("form-date").value;
+  const timeVal = document.getElementById("form-time").value;
+  const durationMin = parseInt(document.getElementById("form-duration-min").value, 10);
+  const remindRaw = document.getElementById("form-remind").value.trim();
 
-      if (!name) { alert("請輸入行程名字！"); return; }
-      if (!dateVal) { alert("請選擇截止日期！"); return; }
-      if (!timeVal) { alert("請選擇截止小時！"); return; }
-      if (isNaN(durationMin) || durationMin <= 0) { alert("請輸入正確的預估消耗時間（分鐘）！"); return; }
+  if (!name) { alert("請輸入行程名字！"); return; }
+  if (!dateVal) { alert("請選擇截止日期！"); return; }
+  if (!timeVal) { alert("請選擇截止小時！"); return; }
+  if (isNaN(durationMin) || durationMin <= 0) { alert("請輸入正確的預估消耗時間（分鐘）！"); return; }
 
-      const deadline = `${dateVal} ${timeVal}`;
-      const durationText = durationMin >= 60 ? `${(durationMin / 60).toFixed(durationMin % 60 === 0 ? 0 : 1)} 小時（${durationMin} 分鐘）` : `${durationMin} 分鐘`;
+  // 判斷「提前提醒時間」是否有填寫（非必要欄位）
+  const hasRemind = remindRaw !== "" && !isNaN(remindRaw) && Number(remindRaw) >= 0;
+  const remindBefore = hasRemind ? parseInt(remindRaw, 10) : null;
 
-      userData.tasks.push({
-        name: name,
-        deadline: deadline,
-        duration_min: durationMin,
-        remind_before: isNaN(remindBefore) ? 30 : remindBefore,
-        reminded: false
-      });
-      saveData();
-      await enableNotify();
+  const deadline = `${dateVal} ${timeVal}`;
+  const durationText = durationMin >= 60
+    ? `${(durationMin / 60).toFixed(durationMin % 60 === 0 ? 0 : 1)} 小時（${durationMin} 分鐘）`
+    : `${durationMin} 分鐘`;
+  const remindText = hasRemind ? `行程前 ${remindBefore} 分鐘` : "不提醒";
 
-      document.getElementById("form-name").value = "";
-      closeScheduleModal();
+  userData.tasks.push({
+    name: name,
+    deadline: deadline,
+    duration_min: durationMin,
+    remind_before: remindBefore,
+    reminded: !hasRemind // 沒設提醒時直接標記 true，避免計時器一直檢查
+  });
+  saveData();
 
-      // 自動把表單內容送給 AI 進行最佳時間安排
-      const autoPrompt = `我剛剛透過表單新增了行程：\n- 行程名字：${name}\n- 截止時間：${deadline}\n- 預估消耗時間：${durationText}\n- 提前提醒：行程前 ${isNaN(remindBefore) ? 30 : remindBefore} 分鐘\n請根據我目前的空閒時段與其他待辦任務的緊急程度，幫我安排最適合執行這個行程的時段！`;
-      sendMsg(autoPrompt);
-    }
+  // 只有在有設定提醒時間時，才向手機請求通知權限
+  if (hasRemind) await enableNotify();
 
+  document.getElementById("form-name").value = "";
+  document.getElementById("form-remind").value = "";
+  closeScheduleModal();
+
+  const autoPrompt = `我剛剛透過表單新增了行程：\n- 行程名字：${name}\n- 截止時間：${deadline}\n- 預估消耗時間：${durationText}\n- 提前提醒：${remindText}\n請根據我目前的空閒時段與其他待辦任務的緊急程度，幫我安排最適合執行這個行程的時段！`;
+  sendMsg(autoPrompt);
+}
     // 4. 手機通知權限與發送邏輯
     async function enableNotify() {
       if (!("Notification" in window)) return false;
@@ -324,7 +332,7 @@
           const diffSec = (new Date(t.deadline.replace(" ", "T")) - now) / 1000;
           let badge = diffSec < 0 ? "🚨 已過期" : (diffSec <= 86400 ? `🔴 極急(剩${Math.floor(diffSec/3600)}時)` : (diffSec <= 259200 ? `🟡 中急(剩${Math.floor(diffSec/86400)}天)` : `🟢 餘裕(剩${Math.floor(diffSec/86400)}天)`));
           const durTag = t.duration_min ? `⏳ 約${t.duration_min}分` : "";
-          const remindTag = t.remind_before !== undefined ? `🔔 前${t.remind_before}分` : "";
+          const remindTag = (t.remind_before !== undefined && t.remind_before !== null) ? `🔔 前${t.remind_before}分` : "🔕 未設提醒";
           html += `<div class="task-item">
             <div><b>${i+1}. ${t.name}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${t.deadline} ｜ ${durTag} ${remindTag}</span></div>
             <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
