@@ -1,30 +1,34 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<link rel="manifest" href="./manifest.json" />
-<meta name="theme-color" content="#2563eb" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AI 智慧時間管理與角色秘書</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
-    header { background: #2563eb; color: white; padding: 12px 16px; font-size: 17px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
-    .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
-    #settings-panel { background: #dbeafe; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
-    #settings-panel input, #settings-panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
+    header { background: #2563eb; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .header-btns { display: flex; gap: 6px; }
+    .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .panel { background: #dbeafe; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
+    .panel input, .panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
+    .panel label { font-size: 12px; font-weight: bold; color: #1e3a8a; }
     .row-2 { display: flex; gap: 8px; }
-    #board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 30vh; overflow-y: auto; }
+    .row-2 > * { flex: 1; }
+    #board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 28vh; overflow-y: auto; }
     .meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
-    .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; }
+    .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .task-item:last-child { border-bottom: none; }
+    .del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
     #chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
     .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
     .bot { align-self: flex-start; background: white; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
     .sys-tag { font-size: 11px; color: #6b7280; text-align: center; margin: 2px 0; }
     .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #f3f4f6; overflow-x: auto; }
-    .quick-btn { flex: 1; white-space: nowrap; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 7px 8px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; }
+    .quick-btn { flex: 1; white-space: nowrap; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 7px 8px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
     footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #e5e7eb; }
     #msg-input { flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 14px; outline: none; }
     #send-btn { background: #2563eb; color: white; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; }
@@ -33,11 +37,41 @@
 <body>
   <header>
     <span id="header-title">🤖 萬能 AI 秘書</span>
-    <button class="btn-sm" onclick="toggleSettings()">⚙️ 角色與金鑰設定</button>
+    <div class="header-btns">
+      <button class="btn-sm" onclick="togglePanel('task-panel')">➕ 新增行程</button>
+      <button class="btn-sm" onclick="togglePanel('settings-panel')">⚙️ 設定</button>
+    </div>
   </header>
 
-  <!-- 可折疊的角色扮演與 API Key 設定面板 -->
-  <div id="settings-panel">
+  <!-- 新增行程與自訂提醒時間面板 -->
+  <div id="task-panel" class="panel">
+    <label>📌 行程／功課名稱</label>
+    <input type="text" id="new-task-name" placeholder="例如：交英文報告、補習、開會" />
+
+    <label>📅 精確日期與時間（必填）</label>
+    <input type="datetime-local" id="new-task-time" />
+
+    <label>⏰ 行程前多久提醒我？（分鐘，必填）</label>
+    <div class="row-2">
+      <select id="remind-preset" onchange="syncRemindInput()">
+        <option value="5">提前 5 分鐘</option>
+        <option value="10">提前 10 分鐘</option>
+        <option value="15">提前 15 分鐘</option>
+        <option value="30" selected>提前 30 分鐘</option>
+        <option value="60">提前 1 小時 (60分)</option>
+        <option value="custom">自訂分鐘數</option>
+      </select>
+      <input type="number" id="new-task-remind" value="30" min="0" placeholder="輸入分鐘" />
+    </div>
+
+    <div class="row-2">
+      <button class="btn-sm" style="background:#059669; padding:8px; font-weight:bold;" onclick="enableNotify()">🔔 開啟手機通知</button>
+      <button class="btn-sm" style="background:#2563eb; padding:8px; font-weight:bold;" onclick="addManualTask()">✅ 加入並設定提醒</button>
+    </div>
+  </div>
+
+  <!-- 角色扮演與 API Key 設定面板 -->
+  <div id="settings-panel" class="panel">
     <input type="password" id="api-key" placeholder="🔑 貼上 Groq API Key (gsk_...)" />
     <div class="row-2">
       <input type="text" id="role-name" placeholder="角色名 (如: 孫悟空/貓娘)" />
@@ -56,11 +90,12 @@
   <!-- 聊天室訊息區 -->
   <div id="chat"></div>
 
-  <!-- 手機快捷功能列（結合時間管理 + 塔羅占卜 + 猜拳） -->
+  <!-- 快捷功能列 -->
   <div class="quick-bar">
     <button class="quick-btn" onclick="quickSend('現在要做什麼？')">🔥 現在做什麼</button>
     <button class="quick-btn" onclick="quickSend('幫我抽一張塔羅牌占卜')">🔮 塔羅占卜</button>
     <button class="quick-btn" onclick="quickSend('跟你玩猜拳！')">✊ 玩猜拳</button>
+    <button class="quick-btn" onclick="testNotification()">🔔 測試通知</button>
   </div>
 
   <footer>
@@ -69,7 +104,7 @@
   </footer>
 
   <script>
-    // 1. 22張完整塔羅牌資料庫（保留你原本的牌義設計）
+    // 1. 22張完整塔羅牌資料庫
     const tarotDeck = {
       "愚者 🎒": "象徵新的開始、冒險與無限可能。提醒你保持開放的心態，勇敢跨出舒適圈！",
       "魔術師 🪄": "象徵創造力、溝通與資源整合。代表你現在擁有實現目標所需的能力與工具。",
@@ -95,7 +130,7 @@
       "世界 🌍": "象徵圓滿、完成與達成目標。代表一個階段的完美落幕，準備迎接更高的境界。"
     };
 
-    // 2. 載入本地永久記憶（任務資料 + 角色設定）
+    // 2. 載入本地永久記憶
     let userData = JSON.parse(localStorage.getItem("todo_user_data")) || { free_time: "尚未設定", tasks: [] };
     let config = JSON.parse(localStorage.getItem("ai_role_config")) || {
       apiKey: localStorage.getItem("groq_api_key") || "",
@@ -106,18 +141,114 @@
     let chatHistory = [];
     let roundCount = 0;
 
-    // 初始化表單數值
+    // 初始化設定表單
     document.getElementById("api-key").value = config.apiKey;
     document.getElementById("role-name").value = config.roleName;
     document.getElementById("role-persona").value = config.rolePersona;
     document.getElementById("temp-mode").value = config.temp;
     document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
-    if (config.apiKey) document.getElementById("settings-panel").style.display = "none";
+    if (!config.apiKey) document.getElementById("settings-panel").style.display = "flex";
 
-    function toggleSettings() {
-      const p = document.getElementById("settings-panel");
-      p.style.display = p.style.display === "none" ? "flex" : "none";
+    function togglePanel(id) {
+      const el = document.getElementById(id);
+      const isOpen = el.style.display === "flex";
+      document.getElementById("task-panel").style.display = "none";
+      document.getElementById("settings-panel").style.display = "none";
+      if (!isOpen) el.style.display = "flex";
     }
+
+    function syncRemindInput() {
+      const preset = document.getElementById("remind-preset").value;
+      const numInput = document.getElementById("new-task-remind");
+      if (preset !== "custom") {
+        numInput.value = preset;
+      } else {
+        numInput.focus();
+      }
+    }
+
+    // 3. 手機通知權限與發送邏輯
+    async function enableNotify() {
+      if (!("Notification" in window)) {
+        appendSysTag("⚠️ 你的瀏覽器不支援通知功能");
+        return false;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        appendSysTag("🔔 已成功開啟手機通知權限！");
+        return true;
+      } else {
+        appendSysTag("⚠️ 你拒絕了通知權限，請到瀏覽器設定中開啟");
+        return false;
+      }
+    }
+
+    function sendPhoneNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body: body, vibrate: [200, 100, 200] });
+      }
+      // 同步顯示在聊天室作為保底提醒
+      appendMsg(`🔔 【行程提醒】\n${title}\n${body}`, "bot");
+    }
+
+    async function testNotification() {
+      const ok = await enableNotify();
+      if (ok) sendPhoneNotification("AI 秘書測試通知", "太棒了！手機通知運作正常 🎉");
+    }
+
+    // 4. 手動新增行程（強制檢查精確時間與提前提醒分鐘數）
+    async function addManualTask() {
+      const name = document.getElementById("new-task-name").value.trim();
+      const rawTime = document.getElementById("new-task-time").value;
+      const remindStr = document.getElementById("new-task-remind").value.trim();
+
+      if (!name) { alert("請輸入行程或功課名稱！"); return; }
+      if (!rawTime) { alert("請選擇「精確日期與時間」！"); return; }
+      if (remindStr === "" || isNaN(remindStr) || Number(remindStr) < 0) {
+        alert("請輸入有效的「行程前幾分鐘提醒」（例如 10 或 30）！");
+        return;
+      }
+
+      const deadline = rawTime.replace("T", " ");
+      const remindBefore = parseInt(remindStr, 10);
+
+      userData.tasks.push({
+        name: name,
+        deadline: deadline,
+        remind_before: remindBefore,
+        reminded: false
+      });
+      saveData();
+
+      await enableNotify();
+      document.getElementById("new-task-name").value = "";
+      document.getElementById("task-panel").style.display = "none";
+      appendMsg(`✅ 已新增行程【${name}】\n📅 時間：${deadline}\n⏰ 將於行程前 ${remindBefore} 分鐘提醒你！`, "bot");
+    }
+
+    // 5. 每 15 秒檢查一次是否有行程到達提醒時間
+    function checkReminders() {
+      const nowMs = Date.now();
+      let changed = false;
+
+      userData.tasks.forEach(t => {
+        if (t.reminded || t.remind_before === undefined || t.remind_before === null) return;
+        const targetMs = new Date(t.deadline.replace(" ", "T")).getTime();
+        const remindAtMs = targetMs - t.remind_before * 60 * 1000;
+
+        if (nowMs >= remindAtMs && nowMs <= targetMs + 60000) {
+          t.reminded = true;
+          changed = true;
+          sendPhoneNotification(
+            `即將開始：${t.name}`,
+            `距離行程 ${t.deadline} 還有約 ${t.remind_before} 分鐘，準備開始囉！`
+          );
+        }
+      });
+
+      if (changed) saveData();
+    }
+    setInterval(checkReminders, 15000);
 
     function saveSettings() {
       config.apiKey = document.getElementById("api-key").value.trim();
@@ -129,7 +260,7 @@
 
       document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
       document.getElementById("settings-panel").style.display = "none";
-      chatHistory = []; // 切換角色時重置對話上下文
+      chatHistory = [];
       const modeText = config.temp === "0.2" ? "認真嚴謹模式" : "搞笑創意模式";
       appendSysTag(`✨ 【${config.roleName}】已上線 (${modeText}｜性格：${config.rolePersona})`);
       renderBoard();
@@ -140,24 +271,35 @@
       renderBoard();
     }
 
+    function removeTaskByIndex(idx) {
+      const removed = userData.tasks.splice(idx, 1);
+      saveData();
+      appendSysTag(`🗑️ 已移除【${removed[0].name}】`);
+    }
+
     function getNowStr() {
       const d = new Date();
       const pad = n => String(n).padStart(2, "0");
       return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     }
 
-    // 3. 渲染緊急程度時間管理看板
+    // 6. 渲染緊急程度與提醒狀態看板
     function renderBoard() {
       const now = new Date();
       let html = `<div class="meta"><span>🕒 ${getNowStr()}</span><span>⏰ 空閒：<b>${userData.free_time}</b></span><span>💬 第 ${roundCount} 輪</span></div>`;
       if (!userData.tasks || userData.tasks.length === 0) {
-        html += `<div style="color:#059669;font-size:13px;">🎉 目前無待辦事項！快告訴【${config.roleName}】你的作業或空閒時間吧！</div>`;
+        html += `<div style="color:#059669;font-size:13px;">🎉 目前無待辦事項！點右上角「➕ 新增行程」即可設定精確提醒喔！</div>`;
       } else {
-        const sorted = [...userData.tasks].sort((a, b) => new Date(a.deadline.replace(" ", "T")) - new Date(b.deadline.replace(" ", "T")));
-        sorted.forEach((t, i) => {
+        const indexed = userData.tasks.map((t, origIdx) => ({ ...t, origIdx }));
+        indexed.sort((a, b) => new Date(a.deadline.replace(" ", "T")) - new Date(b.deadline.replace(" ", "T")));
+        indexed.forEach((t, i) => {
           const diffSec = (new Date(t.deadline.replace(" ", "T")) - now) / 1000;
           let badge = diffSec < 0 ? "🚨 已過期" : (diffSec <= 86400 ? `🔴 極急(剩${Math.floor(diffSec/3600)}時)` : (diffSec <= 259200 ? `🟡 中急(剩${Math.floor(diffSec/86400)}天)` : `🟢 餘裕(剩${Math.floor(diffSec/86400)}天)`));
-          html += `<div class="task-item"><b>${i+1}. ${t.name}</b> — ${badge} <span style="font-size:11px;color:#6b7280;">(${t.deadline})</span></div>`;
+          const remindTag = t.remind_before !== undefined ? `🔔 前${t.remind_before}分${t.reminded ? '(已提醒)' : ''}` : "🔕 未設提醒";
+          html += `<div class="task-item">
+            <div><b>${i+1}. ${t.name}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${t.deadline} ｜ ${remindTag}</span></div>
+            <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
+          </div>`;
         });
       }
       document.getElementById("board").innerHTML = html;
@@ -186,7 +328,6 @@
       sendMsg();
     }
 
-    // 4. 自動偵測 Groq 可用模型（優先使用你指定的 openai/gpt-oss-120b）
     async function getAvailableModel(apiKey) {
       const preferred = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
       try {
@@ -200,24 +341,21 @@
       return "llama-3.1-8b-instant";
     }
 
-    // 5. 核心對話、時間管理、塔羅占卜與猜拳引擎
+    // 7. 核心對話引擎
     async function sendMsg() {
       const input = document.getElementById("msg-input");
       const rawText = input.value.trim();
       if (!rawText) return;
       input.value = "";
       appendMsg(rawText, "user");
-
       roundCount++;
       renderBoard();
 
-      // 功能 A：離開指令統計
       if (rawText === "離開") {
         appendMsg(`再見囉！今天我們聊了 ${roundCount} 輪，下次見！👋`, "bot");
         return;
       }
 
-      // 功能 B：精準功課完成移除並重排
       const match = rawText.match(/^功課\[(.+?)\]已完成$/);
       if (match) {
         const target = match[1].trim();
@@ -233,34 +371,32 @@
       }
 
       if (!config.apiKey) {
-        appendMsg("⚠️ 請先點擊右上角「⚙️ 角色與金鑰設定」輸入你的 Groq API Key！", "bot");
+        appendMsg("⚠️ 請先點擊右上角「⚙️ 設定」輸入你的 Groq API Key！", "bot");
         return;
       }
 
-      // 功能 C：塔羅占卜與猜拳隨機邏輯判斷
       let promptToAI = rawText;
       if (rawText.includes("塔羅") || rawText.includes("占卜")) {
         const keys = Object.keys(tarotDeck);
         const cardName = keys[Math.floor(Math.random() * keys.length)];
-        const cardMeaning = tarotDeck[cardName];
         appendSysTag(`🔮 抽出了塔羅牌：【${cardName}】`);
-        promptToAI = `使用者要求抽塔羅牌。抽到的結果為【${cardName}】，牌義為：${cardMeaning}。請完全用你扮演的【${config.roleName}】語氣把這個占卜結果介紹並鼓勵使用者。`;
+        promptToAI = `使用者要求抽塔羅牌。結果為【${cardName}】，牌義為：${tarotDeck[cardName]}。請完全用你扮演的【${config.roleName}】語氣介紹並鼓勵使用者。`;
       } else if (["猜拳", "剪刀", "石頭", "布"].some(kw => rawText.includes(kw))) {
-        const moves = ["剪刀", "石頭", "布"];
-        const botMove = moves[Math.floor(Math.random() * moves.length)];
+        const botMove = ["剪刀", "石頭", "布"][Math.floor(Math.random() * 3)];
         appendSysTag(`✊ 【${config.roleName}】出拳了！`);
-        promptToAI = `使用者輸入了：'${rawText}' 來跟你玩猜拳。你決定出的招式是：【${botMove}】。請判斷勝負並完全用你扮演的【${config.roleName}】語氣回應使用者。`;
+        promptToAI = `使用者輸入了：'${rawText}' 來跟你玩猜拳。你決定出的招式是：【${botMove}】。請判斷勝負並用【${config.roleName}】語氣回應。`;
       }
 
       try {
         const model = await getAvailableModel(config.apiKey);
-        const sysPrompt = `你現在要完全沉浸式角色扮演【${config.roleName}】，性格與說話風格要求：${config.rolePersona}。
-        同時你也是使用者的智慧時間管理秘書。請全程使用繁體中文，保持角色口吻與習慣用語。
-        現在系統時間：${getNowStr()}。使用者目前待辦資料：${JSON.stringify(userData)}。
-        規則：
-        1. 若使用者要「設定空閒時間」、「新增待辦事項」或「修改任務」，請保持角色語氣回覆，並在回覆最後務必附上一行隱藏指令（保留原有任務只改動變更部分，無資料變動則不要輸出）：
-        [UPDATE_DATA] {"free_time": "更新後的空閒時間", "tasks": [{"name": "任務名稱", "deadline": "YYYY-MM-DD HH:MM"}]}
-        2. 當使用者問「現在要做什麼？」時，依截止時間緊急程度與空閒時間，用你的角色口吻給予行動建議。`;
+        const sysPrompt = `你現在要完全沉浸式角色扮演【${config.roleName}】，性格與口吻：${config.rolePersona}。
+        同時你也是使用者的智慧時間管理秘書，請全程使用繁體中文。
+        現在系統時間：${getNowStr()}。目前資料：${JSON.stringify(userData)}。
+        重要規則：
+        1. 若使用者想用對話「新增行程或任務」，但沒有同時提供「精確日期與時間（幾月幾號幾點幾分）」或「要提前幾分鐘提醒」，請先保持角色語氣主動追問這兩個資訊，暫時不要輸出 [UPDATE_DATA]。
+        2. 只有當「精確時間」與「提前幾分鐘提醒」都確認後，才在回覆最後附上一行隱藏指令（保留原有任務只改動變更部分）：
+        [UPDATE_DATA] {"free_time": "空閒時間", "tasks": [{"name": "名稱", "deadline": "YYYY-MM-DD HH:MM", "remind_before": 30, "reminded": false}]}
+        3. 若使用者問「現在要做什麼？」，請依緊急程度給予行動建議。`;
 
         const messages = [
           { role: "system", content: sysPrompt },
@@ -285,7 +421,7 @@
           try {
             userData = JSON.parse(parts[1].trim());
             saveData();
-            reply += "\n\n💾 (已自動更新任務記憶並重排順序)";
+            reply += "\n\n💾 (已自動更新行程與提醒設定)";
           } catch (e) {}
         }
         appendMsg(reply, "bot");
@@ -294,9 +430,9 @@
       }
     }
 
-    // 初始歡迎詞與看板載入
-    appendMsg(`你好！我是【${config.roleName}】！你可以讓我管理作業時間、抽塔羅牌占卜，或是跟我玩猜拳喔！`, "bot");
+    appendMsg(`你好！我是【${config.roleName}】！你可以點右上角「➕ 新增行程」設定精確時間與提前提醒，也能跟我占卜或猜拳喔！`, "bot");
     renderBoard();
+    checkReminders();
   </script>
 </body>
 </html>
