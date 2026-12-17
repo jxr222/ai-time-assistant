@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 智慧時間管理與角色秘書</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
+    header { background: #2563eb; color: white; padding: 12px 16px; font-size: 17px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; }
+    .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
+    #settings-panel { background: #dbeafe; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
+    #settings-panel input, #settings-panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
+    .row-2 { display: flex; gap: 8px; }
+    #board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 30vh; overflow-y: auto; }
+    .meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; }
+    .task-item:last-child { border-bottom: none; }
+    #chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: white; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .sys-tag { font-size: 11px; color: #6b7280; text-align: center; margin: 2px 0; }
+    .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #f3f4f6; overflow-x: auto; }
+    .quick-btn { flex: 1; white-space: nowrap; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 7px 8px; border-radius: 8px; font-weight: bold; font-size: 13px; cursor: pointer; }
+    footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #e5e7eb; }
+    #msg-input { flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 14px; outline: none; }
+    #send-btn { background: #2563eb; color: white; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <span id="header-title">🤖 萬能 AI 秘書</span>
+    <button class="btn-sm" onclick="toggleSettings()">⚙️ 角色與金鑰設定</button>
+  </header>
+
+  <!-- 可折疊的角色扮演與 API Key 設定面板 -->
+  <div id="settings-panel">
+    <input type="password" id="api-key" placeholder="🔑 貼上 Groq API Key (gsk_...)" />
+    <div class="row-2">
+      <input type="text" id="role-name" placeholder="角色名 (如: 孫悟空/貓娘)" />
+      <select id="temp-mode">
+        <option value="0.9">🎨 搞笑創意模式 (0.9)</option>
+        <option value="0.2">📚 認真嚴謹模式 (0.2)</option>
+      </select>
+    </div>
+    <input type="text" id="role-persona" placeholder="性格口吻 (如: 傲嬌、熱血、充滿哲理)" />
+    <button class="btn-sm" style="background:#2563eb; padding:8px; font-weight:bold;" onclick="saveSettings()">💾 儲存設定並套用角色</button>
+  </div>
+
+  <!-- 緊急程度時間管理看板 -->
+  <div id="board"></div>
+
+  <!-- 聊天室訊息區 -->
+  <div id="chat"></div>
+
+  <!-- 手機快捷功能列（結合時間管理 + 塔羅占卜 + 猜拳） -->
+  <div class="quick-bar">
+    <button class="quick-btn" onclick="quickSend('現在要做什麼？')">🔥 現在做什麼</button>
+    <button class="quick-btn" onclick="quickSend('幫我抽一張塔羅牌占卜')">🔮 塔羅占卜</button>
+    <button class="quick-btn" onclick="quickSend('跟你玩猜拳！')">✊ 玩猜拳</button>
+  </div>
+
+  <footer>
+    <input type="text" id="msg-input" placeholder="輸入任務、「功課[名稱]已完成」、占卜或猜拳..." onkeypress="if(event.key==='Enter') sendMsg()" />
+    <button id="send-btn" onclick="sendMsg()">送出</button>
+  </footer>
+
+  <script>
+    // 1. 22張完整塔羅牌資料庫（保留你原本的牌義設計）
+    const tarotDeck = {
+      "愚者 🎒": "象徵新的開始、冒險與無限可能。提醒你保持開放的心態，勇敢跨出舒適圈！",
+      "魔術師 🪄": "象徵創造力、溝通與資源整合。代表你現在擁有實現目標所需的能力與工具。",
+      "女祭司 📜": "象徵直覺、內省與潛意識。提醒你靜下心來聽聽內心的聲音，不要急著做決定。",
+      "女皇 👑": "象徵豐盛、滋養與愛。代表一段充滿創造力、物質與情感都相當滿足的時期。",
+      "皇帝 🏛️": "象徵秩序、領導與穩定。提醒你需要建立規則、展現自律與控制力。",
+      "教皇 ⛪": "象徵傳統、學習與指引。代表你可以尋求導師的建議，或是遵循成熟的規範。",
+      "戀人 💖": "象徵和諧、選擇與美好的連結。代表面臨重要的抉擇，或是人際關係上的互相理解。",
+      "戰車 🏇": "象徵意志力、克服困難與成功。提醒你只要保持專注與決心，就能突破眼前障礙。",
+      "力量 🦁": "象徵溫柔的堅定、勇氣與包容。代表用智慧與耐心克服恐懼，遠比蠻力更有用。",
+      "隱士 🕯️": "象徵尋求真理、獨處與沉澱。提醒你給自己一點時間靜靜思考，尋找內在的方向。",
+      "命運之輪 🎡": "象徵轉機、順應變化與契機。代表順應時勢的轉變，把握隨之而來的機會。",
+      "正義 ⚖️": "象徵公平、理性與因果。提醒你保持客觀公正，每一個決定都會帶來相應的結果。",
+      "倒吊人 🙃": "象徵換位思考、等待與犧牲。提醒你嘗試從不同的角度看事情，有時暫時停下也是一種轉機。",
+      "死神 💀": "象徵結束、轉變與新生。代表舊階段的終結，為嶄新的開始騰出空間，不必害怕改變。",
+      "節制 🍷": "象徵平衡、和諧與溝通。提醒你在極端之間找到折衷與平衡點，保持溫和與耐心。",
+      "惡魔 😈": "象徵執著、束縛與誘惑。提醒你審視自己是否過度依賴某些事物，學習看清真相並解開枷鎖。",
+      "高塔 ⚡": "象徵突如其來的衝擊與突破。雖然短時間內帶來劇變，但能打破不實的假象，建立更堅固的基礎。",
+      "星星 🌟": "象徵希望、靈感與療癒。代表經歷風雨後迎來的光明，請保持信心與樂觀。",
+      "月亮 🌙": "象徵不安、潛意識與迷茫。提醒你面對心中的恐懼，事情可能不如表面看起來那麼複雜。",
+      "太陽 ☀️": "象徵成功、喜悅與活力。代表事情發展順利，充滿正面能量與光明的前景。",
+      "審判 🎺": "象徵覺醒、反省與全新的召喚。代表聽從內心的呼喚，告別過去並迎向全新的階段。",
+      "世界 🌍": "象徵圓滿、完成與達成目標。代表一個階段的完美落幕，準備迎接更高的境界。"
+    };
+
+    // 2. 載入本地永久記憶（任務資料 + 角色設定）
+    let userData = JSON.parse(localStorage.getItem("todo_user_data")) || { free_time: "尚未設定", tasks: [] };
+    let config = JSON.parse(localStorage.getItem("ai_role_config")) || {
+      apiKey: localStorage.getItem("groq_api_key") || "",
+      roleName: "萬能 AI 秘書",
+      rolePersona: "親切且活潑",
+      temp: "0.9"
+    };
+    let chatHistory = [];
+    let roundCount = 0;
+
+    // 初始化表單數值
+    document.getElementById("api-key").value = config.apiKey;
+    document.getElementById("role-name").value = config.roleName;
+    document.getElementById("role-persona").value = config.rolePersona;
+    document.getElementById("temp-mode").value = config.temp;
+    document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
+    if (config.apiKey) document.getElementById("settings-panel").style.display = "none";
+
+    function toggleSettings() {
+      const p = document.getElementById("settings-panel");
+      p.style.display = p.style.display === "none" ? "flex" : "none";
+    }
+
+    function saveSettings() {
+      config.apiKey = document.getElementById("api-key").value.trim();
+      config.roleName = document.getElementById("role-name").value.trim() || "萬能 AI 秘書";
+      config.rolePersona = document.getElementById("role-persona").value.trim() || "親切且活潑";
+      config.temp = document.getElementById("temp-mode").value;
+      localStorage.setItem("ai_role_config", JSON.stringify(config));
+      localStorage.setItem("groq_api_key", config.apiKey);
+
+      document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
+      document.getElementById("settings-panel").style.display = "none";
+      chatHistory = []; // 切換角色時重置對話上下文
+      const modeText = config.temp === "0.2" ? "認真嚴謹模式" : "搞笑創意模式";
+      appendSysTag(`✨ 【${config.roleName}】已上線 (${modeText}｜性格：${config.rolePersona})`);
+      renderBoard();
+    }
+
+    function saveData() {
+      localStorage.setItem("todo_user_data", JSON.stringify(userData));
+      renderBoard();
+    }
+
+    function getNowStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // 3. 渲染緊急程度時間管理看板
+    function renderBoard() {
+      const now = new Date();
+      let html = `<div class="meta"><span>🕒 ${getNowStr()}</span><span>⏰ 空閒：<b>${userData.free_time}</b></span><span>💬 第 ${roundCount} 輪</span></div>`;
+      if (!userData.tasks || userData.tasks.length === 0) {
+        html += `<div style="color:#059669;font-size:13px;">🎉 目前無待辦事項！快告訴【${config.roleName}】你的作業或空閒時間吧！</div>`;
+      } else {
+        const sorted = [...userData.tasks].sort((a, b) => new Date(a.deadline.replace(" ", "T")) - new Date(b.deadline.replace(" ", "T")));
+        sorted.forEach((t, i) => {
+          const diffSec = (new Date(t.deadline.replace(" ", "T")) - now) / 1000;
+          let badge = diffSec < 0 ? "🚨 已過期" : (diffSec <= 86400 ? `🔴 極急(剩${Math.floor(diffSec/3600)}時)` : (diffSec <= 259200 ? `🟡 中急(剩${Math.floor(diffSec/86400)}天)` : `🟢 餘裕(剩${Math.floor(diffSec/86400)}天)`));
+          html += `<div class="task-item"><b>${i+1}. ${t.name}</b> — ${badge} <span style="font-size:11px;color:#6b7280;">(${t.deadline})</span></div>`;
+        });
+      }
+      document.getElementById("board").innerHTML = html;
+    }
+
+    function appendMsg(text, role) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function appendSysTag(text) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = "sys-tag";
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function quickSend(text) {
+      document.getElementById("msg-input").value = text;
+      sendMsg();
+    }
+
+    // 4. 自動偵測 Groq 可用模型（優先使用你指定的 openai/gpt-oss-120b）
+    async function getAvailableModel(apiKey) {
+      const preferred = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/models", {
+          headers: { "Authorization": `Bearer ${apiKey}` }
+        });
+        const json = await res.json();
+        const ids = json.data.map(m => m.id);
+        for (const p of preferred) if (ids.includes(p)) return p;
+      } catch (e) {}
+      return "llama-3.1-8b-instant";
+    }
+
+    // 5. 核心對話、時間管理、塔羅占卜與猜拳引擎
+    async function sendMsg() {
+      const input = document.getElementById("msg-input");
+      const rawText = input.value.trim();
+      if (!rawText) return;
+      input.value = "";
+      appendMsg(rawText, "user");
+
+      roundCount++;
+      renderBoard();
+
+      // 功能 A：離開指令統計
+      if (rawText === "離開") {
+        appendMsg(`再見囉！今天我們聊了 ${roundCount} 輪，下次見！👋`, "bot");
+        return;
+      }
+
+      // 功能 B：精準功課完成移除並重排
+      const match = rawText.match(/^功課\[(.+?)\]已完成$/);
+      if (match) {
+        const target = match[1].trim();
+        const before = userData.tasks.length;
+        userData.tasks = userData.tasks.filter(t => !t.name.includes(target));
+        if (userData.tasks.length < before) {
+          saveData();
+          appendMsg(`✅ 太棒了！已將【${target}】標記為完成並自動重排順序！`, "bot");
+        } else {
+          appendMsg(`⚠️ 找不到包含【${target}】的功課喔！`, "bot");
+        }
+        return;
+      }
+
+      if (!config.apiKey) {
+        appendMsg("⚠️ 請先點擊右上角「⚙️ 角色與金鑰設定」輸入你的 Groq API Key！", "bot");
+        return;
+      }
+
+      // 功能 C：塔羅占卜與猜拳隨機邏輯判斷
+      let promptToAI = rawText;
+      if (rawText.includes("塔羅") || rawText.includes("占卜")) {
+        const keys = Object.keys(tarotDeck);
+        const cardName = keys[Math.floor(Math.random() * keys.length)];
+        const cardMeaning = tarotDeck[cardName];
+        appendSysTag(`🔮 抽出了塔羅牌：【${cardName}】`);
+        promptToAI = `使用者要求抽塔羅牌。抽到的結果為【${cardName}】，牌義為：${cardMeaning}。請完全用你扮演的【${config.roleName}】語氣把這個占卜結果介紹並鼓勵使用者。`;
+      } else if (["猜拳", "剪刀", "石頭", "布"].some(kw => rawText.includes(kw))) {
+        const moves = ["剪刀", "石頭", "布"];
+        const botMove = moves[Math.floor(Math.random() * moves.length)];
+        appendSysTag(`✊ 【${config.roleName}】出拳了！`);
+        promptToAI = `使用者輸入了：'${rawText}' 來跟你玩猜拳。你決定出的招式是：【${botMove}】。請判斷勝負並完全用你扮演的【${config.roleName}】語氣回應使用者。`;
+      }
+
+      try {
+        const model = await getAvailableModel(config.apiKey);
+        const sysPrompt = `你現在要完全沉浸式角色扮演【${config.roleName}】，性格與說話風格要求：${config.rolePersona}。
+        同時你也是使用者的智慧時間管理秘書。請全程使用繁體中文，保持角色口吻與習慣用語。
+        現在系統時間：${getNowStr()}。使用者目前待辦資料：${JSON.stringify(userData)}。
+        規則：
+        1. 若使用者要「設定空閒時間」、「新增待辦事項」或「修改任務」，請保持角色語氣回覆，並在回覆最後務必附上一行隱藏指令（保留原有任務只改動變更部分，無資料變動則不要輸出）：
+        [UPDATE_DATA] {"free_time": "更新後的空閒時間", "tasks": [{"name": "任務名稱", "deadline": "YYYY-MM-DD HH:MM"}]}
+        2. 當使用者問「現在要做什麼？」時，依截止時間緊急程度與空閒時間，用你的角色口吻給予行動建議。`;
+
+        const messages = [
+          { role: "system", content: sysPrompt },
+          ...chatHistory.slice(-6),
+          { role: "user", content: promptToAI }
+        ];
+
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${config.apiKey}` },
+          body: JSON.stringify({ model, messages, temperature: parseFloat(config.temp) })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message);
+
+        let reply = data.choices[0].message.content;
+        chatHistory.push({ role: "user", content: rawText }, { role: "assistant", content: reply });
+
+        if (reply.includes("[UPDATE_DATA]")) {
+          const parts = reply.split("[UPDATE_DATA]");
+          reply = parts[0].trim();
+          try {
+            userData = JSON.parse(parts[1].trim());
+            saveData();
+            reply += "\n\n💾 (已自動更新任務記憶並重排順序)";
+          } catch (e) {}
+        }
+        appendMsg(reply, "bot");
+      } catch (err) {
+        appendMsg(`❌ 連線錯誤：${err.message}`, "bot");
+      }
+    }
+
+    // 初始歡迎詞與看板載入
+    appendMsg(`你好！我是【${config.roleName}】！你可以讓我管理作業時間、抽塔羅牌占卜，或是跟我玩猜拳喔！`, "bot");
+    renderBoard();
+  </script>
+</body>
+</html>
