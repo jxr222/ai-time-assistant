@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AI 智慧時間管理與角色秘書</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#8debbc" />
+  <meta name="theme-color" content="#2563eb" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #8debbc; color: #dcfce7; display: flex; flex-direction: column; height: 100dvh; }
-    header { background: #e0f2fe; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    body { margin: 0; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
+    header { background: #2563eb; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .header-btns { display: flex; gap: 6px; }
     .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
     .panel { background: #dbeafe; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
@@ -21,6 +21,8 @@
     .meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
     .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .task-item:last-child { border-bottom: none; }
+    .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .edit-btn { background: #dbeafe; color: #1d4ed8; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
     .del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
     #chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
     .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
@@ -65,7 +67,7 @@
       </select>
     </div>
     <input type="text" id="role-persona" placeholder="性格口吻 (如: 傲嬌、熱血、充滿哲理)" />
-    <button class="btn-sm" style="background:#8debbc; padding:8px; font-weight:bold;" onclick="saveSettings()">💾 儲存設定並套用角色</button>
+    <button class="btn-sm" style="background:#2563eb; padding:8px; font-weight:bold;" onclick="saveSettings()">💾 儲存設定並套用角色</button>
   </div>
 
   <!-- 緊急程度時間管理看板 -->
@@ -76,8 +78,8 @@
 
   <!-- 快捷功能列 -->
   <div class="quick-bar">
-    <button class="quick-btn primary" onclick="openScheduleModal()">📜 安排行程</button>
-    <button class="quick-btn" onclick="quickSend('現在要做什麼？')">⏰ 現在做什麼</button>
+    <button class="quick-btn primary" onclick="openScheduleModal()">📅 安排行程</button>
+    <button class="quick-btn" onclick="quickSend('現在要做什麼？')">🔥 現在做什麼</button>
     <button class="quick-btn" onclick="quickSend('幫我抽一張塔羅牌占卜')">🔮 塔羅占卜</button>
     <button class="quick-btn" onclick="quickSend('跟你玩猜拳！')">✊ 玩猜拳</button>
     <button class="quick-btn" onclick="testNotification()">🔔 測試通知</button>
@@ -88,7 +90,7 @@
     <button id="send-btn" onclick="sendMsg()">送出</button>
   </footer>
 
-  <!-- 跳出式「安排行程」表單視窗 -->
+  <!-- 跳出式「安排／編輯行程」表單視窗 -->
   <div id="schedule-modal" class="modal-overlay" onclick="if(event.target===this) closeScheduleModal()">
     <div class="modal-card">
       <div class="modal-title">
@@ -123,7 +125,7 @@
         <input type="number" id="form-duration-min" value="60" min="1" placeholder="分鐘數" />
       </div>
 
-     <label>⏰ 行程前多久提醒我？（分鐘，選填，留空則不提醒）</label>
+      <label>⏰ 行程前多久提醒我？（分鐘，選填，留空則不提醒）</label>
       <input type="number" id="form-remind" min="0" placeholder="選填，例如：10 或 30（不填則不通知）" />
 
       <div class="modal-actions">
@@ -170,6 +172,7 @@
     };
     let chatHistory = [];
     let roundCount = 0;
+    let editingTaskIndex = null; // 紀錄目前是否正在編輯舊行程（null 代表新增）
 
     // 初始化設定表單
     document.getElementById("api-key").value = config.apiKey;
@@ -177,6 +180,235 @@
     document.getElementById("role-persona").value = config.rolePersona;
     document.getElementById("temp-mode").value = config.temp;
     document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
+    if (!config.apiKey) document.getElementById("settings-panel").style.display = "flex";
+
+    function togglePanel(id) {
+      const el = document.getElementById(id);
+      el.style.display = el.style.display === "flex" ? "none" : "flex";
+    }
+
+    // 3. 跳出式表單控制（支援新增與編輯舊行程）
+    function openScheduleModal() {
+      editingTaskIndex = null;
+      document.querySelector(".modal-title span").textContent = "📅 安排新行程表單";
+      document.querySelector(".btn-submit").textContent = "✨ AI 幫我安排時間";
+
+      document.getElementById("form-name").value = "";
+      const dateInput = document.getElementById("form-date");
+      if (!dateInput.value) {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, "0");
+        dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+      document.getElementById("form-time").value = "12:00";
+      document.getElementById("form-duration-preset").value = "60";
+      document.getElementById("form-duration-min").value = "60";
+      document.getElementById("form-remind").value = "";
+      document.getElementById("schedule-modal").style.display = "flex";
+    }
+
+    function openEditModal(idx) {
+      const t = userData.tasks[idx];
+      if (!t) return;
+      editingTaskIndex = idx;
+
+      document.querySelector(".modal-title span").textContent = "✏️ 修改舊行程時間";
+      document.querySelector(".btn-submit").textContent = "💾 儲存修改並重排";
+
+      document.getElementById("form-name").value = t.name;
+      const [datePart, timePart] = t.deadline.split(" ");
+      document.getElementById("form-date").value = datePart || "";
+      document.getElementById("form-time").value = timePart || "12:00";
+
+      const dur = t.duration_min || 60;
+      document.getElementById("form-duration-min").value = dur;
+      const presetValues = ["30", "60", "90", "120", "180"];
+      document.getElementById("form-duration-preset").value = presetValues.includes(String(dur)) ? String(dur) : "custom";
+
+      document.getElementById("form-remind").value =
+        (t.remind_before !== undefined && t.remind_before !== null) ? t.remind_before : "";
+
+      document.getElementById("schedule-modal").style.display = "flex";
+    }
+
+    function closeScheduleModal() {
+      document.getElementById("schedule-modal").style.display = "none";
+    }
+
+    function syncDuration() {
+      const preset = document.getElementById("form-duration-preset").value;
+      const minInput = document.getElementById("form-duration-min");
+      if (preset !== "custom") {
+        minInput.value = preset;
+      } else {
+        minInput.focus();
+      }
+    }
+
+    async function submitScheduleForm() {
+      const name = document.getElementById("form-name").value.trim();
+      const dateVal = document.getElementById("form-date").value;
+      const timeVal = document.getElementById("form-time").value;
+      const durationMin = parseInt(document.getElementById("form-duration-min").value, 10);
+      const remindRaw = document.getElementById("form-remind").value.trim();
+
+      if (!name) { alert("請輸入行程名字！"); return; }
+      if (!dateVal) { alert("請選擇截止日期！"); return; }
+      if (!timeVal) { alert("請選擇截止小時！"); return; }
+      if (isNaN(durationMin) || durationMin <= 0) { alert("請輸入正確的預估消耗時間（分鐘）！"); return; }
+
+      // 提前提醒為非必要（選填）欄位
+      const hasRemind = remindRaw !== "" && !isNaN(remindRaw) && Number(remindRaw) >= 0;
+      const remindBefore = hasRemind ? parseInt(remindRaw, 10) : null;
+
+      const deadline = `${dateVal} ${timeVal}`;
+      const durationText = durationMin >= 60
+        ? `${(durationMin / 60).toFixed(durationMin % 60 === 0 ? 0 : 1)} 小時（${durationMin} 分鐘）`
+        : `${durationMin} 分鐘`;
+      const remindText = hasRemind ? `行程前 ${remindBefore} 分鐘` : "不提醒";
+
+      const taskObj = {
+        name: name,
+        deadline: deadline,
+        duration_min: durationMin,
+        remind_before: remindBefore,
+        reminded: !hasRemind
+      };
+
+      let autoPrompt = "";
+      if (editingTaskIndex !== null) {
+        userData.tasks[editingTaskIndex] = taskObj;
+        autoPrompt = `我剛剛修改了舊行程的時間安排：\n- 行程名字：${name}\n- 新截止時間：${deadline}\n- 預估消耗時間：${durationText}\n- 提前提醒：${remindText}\n請根據更新後的時間與其他任務，重新幫我調整最適合的執行順序！`;
+      } else {
+        userData.tasks.push(taskObj);
+        autoPrompt = `我剛剛透過表單新增了行程：\n- 行程名字：${name}\n- 截止時間：${deadline}\n- 預估消耗時間：${durationText}\n- 提前提醒：${remindText}\n請根據我目前的空閒時段與其他待辦任務的緊急程度，幫我安排最適合執行這個行程的時段！`;
+      }
+
+      editingTaskIndex = null;
+      saveData();
+      if (hasRemind) await enableNotify();
+
+      document.getElementById("form-name").value = "";
+      document.getElementById("form-remind").value = "";
+      closeScheduleModal();
+      sendMsg(autoPrompt);
+    }
+
+    // 4. 手機通知權限與發送邏輯
+    async function enableNotify() {
+      if (!("Notification" in window)) return false;
+      const permission = await Notification.requestPermission();
+      return permission === "granted";
+    }
+
+    function sendPhoneNotification(title, body) {
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body: body, vibrate: [200, 100, 200] });
+      }
+      appendMsg(`🔔 【行程提醒】\n${title}\n${body}`, "bot");
+    }
+
+    async function testNotification() {
+      const ok = await enableNotify();
+      if (ok) sendPhoneNotification("AI 秘書測試通知", "太棒了！手機通知運作正常 🎉");
+      else appendSysTag("⚠️ 請允許瀏覽器通知權限才能收到手機提醒喔！");
+    }
+
+    function checkReminders() {
+      const nowMs = Date.now();
+      let changed = false;
+      userData.tasks.forEach(t => {
+        if (t.reminded || t.remind_before === undefined || t.remind_before === null) return;
+        const targetMs = new Date(t.deadline.replace(" ", "T")).getTime();
+        const remindAtMs = targetMs - t.remind_before * 60 * 1000;
+        if (nowMs >= remindAtMs && nowMs <= targetMs + 60000) {
+          t.reminded = true;
+          changed = true;
+          sendPhoneNotification(`即將開始：${t.name}`, `距離截止 ${t.deadline} 還有 ${t.remind_before} 分鐘，預估需耗時 ${t.duration_min || 30} 分鐘！`);
+        }
+      });
+      if (changed) saveData();
+    }
+    setInterval(checkReminders, 15000);
+
+    function saveSettings() {
+      config.apiKey = document.getElementById("api-key").value.trim();
+      config.roleName = document.getElementById("role-name").value.trim() || "萬能 AI 秘書";
+      config.rolePersona = document.getElementById("role-persona").value.trim() || "親切且活潑";
+      config.temp = document.getElementById("temp-mode").value;
+      localStorage.setItem("ai_role_config", JSON.stringify(config));
+      localStorage.setItem("groq_api_key", config.apiKey);
+
+      document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
+      document.getElementById("settings-panel").style.display = "none";
+      chatHistory = [];
+      appendSysTag(`✨ 【${config.roleName}】已上線`);
+      renderBoard();
+    }
+
+    function saveData() {
+      localStorage.setItem("todo_user_data", JSON.stringify(userData));
+      renderBoard();
+    }
+
+    function removeTaskByIndex(idx) {
+      const removed = userData.tasks.splice(idx, 1);
+      saveData();
+      appendSysTag(`🗑️ 已移除【${removed[0].name}】`);
+    }
+
+    function getNowStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // 5. 渲染緊急程度、消耗時間、提醒狀態與編輯／刪除按鈕
+    function renderBoard() {
+      const now = new Date();
+      let html = `<div class="meta"><span>🕒 ${getNowStr()}</span><span>⏰ 空閒：<b>${userData.free_time}</b></span><span>💬 第 ${roundCount} 輪</span></div>`;
+      if (!userData.tasks || userData.tasks.length === 0) {
+        html += `<div style="color:#059669;font-size:13px;">🎉 目前無待辦事項！點「📅 安排行程」即可打開表單新增喔！</div>`;
+      } else {
+        const indexed = userData.tasks.map((t, origIdx) => ({ ...t, origIdx }));
+        indexed.sort((a, b) => new Date(a.deadline.replace(" ", "T")) - new Date(b.deadline.replace(" ", "T")));
+        indexed.forEach((t, i) => {
+          const diffSec = (new Date(t.deadline.replace(" ", "T")) - now) / 1000;
+          let badge = diffSec < 0 ? "🚨 已過期" : (diffSec <= 86400 ? `🔴 極急(剩${Math.floor(diffSec/3600)}時)` : (diffSec <= 259200 ? `🟡 中急(剩${Math.floor(diffSec/86400)}天)` : `🟢 餘裕(剩${Math.floor(diffSec/86400)}天)`));
+          const durTag = t.duration_min ? `⏳ 約${t.duration_min}分` : "";
+          const remindTag = (t.remind_before !== undefined && t.remind_before !== null) ? `🔔 前${t.remind_before}分` : "🔕 未設提醒";
+          html += `<div class="task-item">
+            <div><b>${i+1}. ${t.name}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${t.deadline} ｜ ${durTag} ${remindTag}</span></div>
+            <div class="task-actions">
+              <button class="edit-btn" onclick="openEditModal(${t.origIdx})">編輯</button>
+              <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
+            </div>
+          </div>`;
+        });
+      }
+      document.getElementById("board").innerHTML = html;
+    }
+
+    function appendMsg(text, role) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function appendSysTag(text) {
+      const chat = document.getElementById("chat");
+      const div = document.createElement("div");
+      div.className = "sys-tag";
+      div.textContent = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function quickSend(text) {
+      sendMetElementById("header-title").textContent = `🤖 ${config.roleName}`;
     if (!config.apiKey) document.getElementById("settings-panel").style.display = "flex";
 
     function togglePanel(id) {
