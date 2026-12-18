@@ -408,191 +408,6 @@
     }
 
     function quickSend(text) {
-      sendMetElementById("header-title").textContent = `🤖 ${config.roleName}`;
-    if (!config.apiKey) document.getElementById("settings-panel").style.display = "flex";
-
-    function togglePanel(id) {
-      const el = document.getElementById(id);
-      el.style.display = el.style.display === "flex" ? "none" : "flex";
-    }
-
-    // 3. 跳出式表單控制
-    function openScheduleModal() {
-      const dateInput = document.getElementById("form-date");
-      if (!dateInput.value) {
-        const d = new Date();
-        const pad = n => String(n).padStart(2, "0");
-        dateInput.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      }
-      document.getElementById("schedule-modal").style.display = "flex";
-    }
-
-    function closeScheduleModal() {
-      document.getElementById("schedule-modal").style.display = "none";
-    }
-
-    function syncDuration() {
-      const preset = document.getElementById("form-duration-preset").value;
-      const minInput = document.getElementById("form-duration-min");
-      if (preset !== "custom") {
-        minInput.value = preset;
-      } else {
-        minInput.focus();
-      }
-    }
-
-    async function submitScheduleForm() {
-  const name = document.getElementById("form-name").value.trim();
-  const dateVal = document.getElementById("form-date").value;
-  const timeVal = document.getElementById("form-time").value;
-  const durationMin = parseInt(document.getElementById("form-duration-min").value, 10);
-  const remindRaw = document.getElementById("form-remind").value.trim();
-
-  if (!name) { alert("請輸入行程名字！"); return; }
-  if (!dateVal) { alert("請選擇截止日期！"); return; }
-  if (!timeVal) { alert("請選擇截止小時！"); return; }
-  if (isNaN(durationMin) || durationMin <= 0) { alert("請輸入正確的預估消耗時間（分鐘）！"); return; }
-
-  // 判斷「提前提醒時間」是否有填寫（非必要欄位）
-  const hasRemind = remindRaw !== "" && !isNaN(remindRaw) && Number(remindRaw) >= 0;
-  const remindBefore = hasRemind ? parseInt(remindRaw, 10) : null;
-
-  const deadline = `${dateVal} ${timeVal}`;
-  const durationText = durationMin >= 60
-    ? `${(durationMin / 60).toFixed(durationMin % 60 === 0 ? 0 : 1)} 小時（${durationMin} 分鐘）`
-    : `${durationMin} 分鐘`;
-  const remindText = hasRemind ? `行程前 ${remindBefore} 分鐘` : "不提醒";
-
-  userData.tasks.push({
-    name: name,
-    deadline: deadline,
-    duration_min: durationMin,
-    remind_before: remindBefore,
-    reminded: !hasRemind // 沒設提醒時直接標記 true，避免計時器一直檢查
-  });
-  saveData();
-
-  // 只有在有設定提醒時間時，才向手機請求通知權限
-  if (hasRemind) await enableNotify();
-
-  document.getElementById("form-name").value = "";
-  document.getElementById("form-remind").value = "";
-  closeScheduleModal();
-
-  const autoPrompt = `我剛剛透過表單新增了行程：\n- 行程名字：${name}\n- 截止時間：${deadline}\n- 預估消耗時間：${durationText}\n- 提前提醒：${remindText}\n請根據我目前的空閒時段與其他待辦任務的緊急程度，幫我安排最適合執行這個行程的時段！`;
-  sendMsg(autoPrompt);
-}
-    // 4. 手機通知權限與發送邏輯
-    async function enableNotify() {
-      if (!("Notification" in window)) return false;
-      const permission = await Notification.requestPermission();
-      return permission === "granted";
-    }
-
-    function sendPhoneNotification(title, body) {
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification(title, { body: body, vibrate: [200, 100, 200] });
-      }
-      appendMsg(`🔔 【行程提醒】\n${title}\n${body}`, "bot");
-    }
-
-    async function testNotification() {
-      const ok = await enableNotify();
-      if (ok) sendPhoneNotification("AI 秘書測試通知", "太棒了！手機通知運作正常 🎉");
-      else appendSysTag("⚠️ 請允許瀏覽器通知權限才能收到手機提醒喔！");
-    }
-
-    function checkReminders() {
-      const nowMs = Date.now();
-      let changed = false;
-      userData.tasks.forEach(t => {
-        if (t.reminded || t.remind_before === undefined || t.remind_before === null) return;
-        const targetMs = new Date(t.deadline.replace(" ", "T")).getTime();
-        const remindAtMs = targetMs - t.remind_before * 60 * 1000;
-        if (nowMs >= remindAtMs && nowMs <= targetMs + 60000) {
-          t.reminded = true;
-          changed = true;
-          sendPhoneNotification(`即將開始：${t.name}`, `距離截止 ${t.deadline} 還有 ${t.remind_before} 分鐘，預估需耗時 ${t.duration_min || 30} 分鐘！`);
-        }
-      });
-      if (changed) saveData();
-    }
-    setInterval(checkReminders, 15000);
-
-    function saveSettings() {
-      config.apiKey = document.getElementById("api-key").value.trim();
-      config.roleName = document.getElementById("role-name").value.trim() || "萬能 AI 秘書";
-      config.rolePersona = document.getElementById("role-persona").value.trim() || "親切且活潑";
-      config.temp = document.getElementById("temp-mode").value;
-      localStorage.setItem("ai_role_config", JSON.stringify(config));
-      localStorage.setItem("groq_api_key", config.apiKey);
-
-      document.getElementById("header-title").textContent = `🤖 ${config.roleName}`;
-      document.getElementById("settings-panel").style.display = "none";
-      chatHistory = [];
-      appendSysTag(`✨ 【${config.roleName}】已上線`);
-      renderBoard();
-    }
-
-    function saveData() {
-      localStorage.setItem("todo_user_data", JSON.stringify(userData));
-      renderBoard();
-    }
-
-    function removeTaskByIndex(idx) {
-      const removed = userData.tasks.splice(idx, 1);
-      saveData();
-      appendSysTag(`🗑️ 已移除【${removed[0].name}】`);
-    }
-
-    function getNowStr() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, "0");
-      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    }
-
-    // 5. 渲染緊急程度與消耗時間看板
-    function renderBoard() {
-      const now = new Date();
-      let html = `<div class="meta"><span>🕒 ${getNowStr()}</span><span>⏰ 空閒：<b>${userData.free_time}</b></span><span>💬 第 ${roundCount} 輪</span></div>`;
-      if (!userData.tasks || userData.tasks.length === 0) {
-        html += `<div style="color:#059669;font-size:13px;">🎉 目前無待辦事項！點「📅 安排行程」即可打開表單新增喔！</div>`;
-      } else {
-        const indexed = userData.tasks.map((t, origIdx) => ({ ...t, origIdx }));
-        indexed.sort((a, b) => new Date(a.deadline.replace(" ", "T")) - new Date(b.deadline.replace(" ", "T")));
-        indexed.forEach((t, i) => {
-          const diffSec = (new Date(t.deadline.replace(" ", "T")) - now) / 1000;
-          let badge = diffSec < 0 ? "🚨 已過期" : (diffSec <= 86400 ? `🔴 極急(剩${Math.floor(diffSec/3600)}時)` : (diffSec <= 259200 ? `🟡 中急(剩${Math.floor(diffSec/86400)}天)` : `🟢 餘裕(剩${Math.floor(diffSec/86400)}天)`));
-          const durTag = t.duration_min ? `⏳ 約${t.duration_min}分` : "";
-          const remindTag = (t.remind_before !== undefined && t.remind_before !== null) ? `🔔 前${t.remind_before}分` : "🔕 未設提醒";
-          html += `<div class="task-item">
-            <div><b>${i+1}. ${t.name}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${t.deadline} ｜ ${durTag} ${remindTag}</span></div>
-            <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
-          </div>`;
-        });
-      }
-      document.getElementById("board").innerHTML = html;
-    }
-
-    function appendMsg(text, role) {
-      const chat = document.getElementById("chat");
-      const div = document.createElement("div");
-      div.className = `msg ${role}`;
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function appendSysTag(text) {
-      const chat = document.getElementById("chat");
-      const div = document.createElement("div");
-      div.className = "sys-tag";
-      div.textContent = text;
-      chat.appendChild(div);
-      chat.scrollTop = chat.scrollHeight;
-    }
-
-    function quickSend(text) {
       sendMsg(text);
     }
 
@@ -609,7 +424,7 @@
       return "llama-3.1-8b-instant";
     }
 
-    // 6. 核心對話引擎（支援手動輸入與表單自動觸發）
+    // 6. 核心對話引擎
     async function sendMsg(overrideText) {
       const input = document.getElementById("msg-input");
       const rawText = (typeof overrideText === "string" ? overrideText : input.value).trim();
@@ -662,8 +477,8 @@
         同時你也是智慧時間管理秘書，請全程使用繁體中文。
         現在時間：${getNowStr()}。目前所有待辦資料（含預估耗時 duration_min）：${JSON.stringify(userData)}。
         規則：
-        1. 當使用者透過表單新增行程，並請你「安排適合的執行時段」時，請務必綜合考量【截止時間】、【預估消耗時間】以及【目前其他任務的緊急程度與空閒時段】，明確建議一個具體的開始與結束時間點！
-        2. 因為表單已經幫使用者把任務存好了，除非使用者要求修改其他任務，否則不用重複輸出 [UPDATE_DATA]。`;
+        1. 當使用者透過表單新增或修改行程，並請你「安排或重排適合的執行時段」時，請綜合考量【截止時間】、【預估消耗時間】以及【目前其他任務的緊急程度與空閒時段】，明確建議一個具體的開始與結束時間點！
+        2. 因為表單已經幫使用者把任務存好或覆蓋更新了，除非使用者要求修改其他任務，否則不用重複輸出 [UPDATE_DATA]。`;
 
         const messages = [
           { role: "system", content: sysPrompt },
@@ -687,7 +502,7 @@
       }
     }
 
-    appendMsg(`你好！我是【${config.roleName}】！點「📅 安排行程」按鈕就可以用表單快速輸入日期、時間與預估耗時喔！`, "bot");
+    appendMsg(`你好！我是【${config.roleName}】！點「📅 安排行程」即可用表單新增，或點看板上的「編輯」隨時調整舊行程時間喔！`, "bot");
     renderBoard();
     checkReminders();
   </script>
