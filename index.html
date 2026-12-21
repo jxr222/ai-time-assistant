@@ -8,33 +8,34 @@
   <meta name="theme-color" content="#2563eb" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-body { margin: 0; background: #fff2d0; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
-header { background: #3e668f; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.header-btns { display: flex; gap: 6px; }
-.btn-sm { background: #81a9ee; border: none; color: white; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-.panel { background: #dbeafe; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
-.panel input, .panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
-.panel label { font-size: 12px; font-weight: bold; color: #1e3a8a; }
-.row-2 { display: flex; gap: 8px; }
-.row-2 > * { flex: 1; }
-#board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 28vh; overflow-y: auto; }
-.meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
-.task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.task-item:last-child { border-bottom: none; }
-.task-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.edit-btn { background: #ffdb83; color: #1f2937; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; font-weight: bold; }
-.del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-#chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
-.msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-.user { align-self: flex-end; background: #3e668f; color: white; border-bottom-right-radius: 4px; }
-.bot { align-self: flex-start; background: white; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-.sys-tag { font-size: 11px; color: #6b7280; text-align: center; margin: 2px 0; }
-.quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #fff2d0; overflow-x: auto; border-top: 1px solid #e5e7eb; }
-.quick-btn { flex: 1; white-space: nowrap; background: #aab4e7; color: #1f2937; border: 1px solid #81a9ee; padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
-.quick-btn.primary { background: #3e668f; color: white; border-color: #3e668f; }
-footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #e5e7eb; }
-#msg-input { flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 14px; outline: none; }
-#send-btn { background: #3e668f; color: white; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; }
+    body { margin: 0; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
+    header { background: #2563eb; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .header-btns { display: flex; gap: 6px; }
+    .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .panel { background: #dbeafe; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
+    .panel input, .panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
+    .panel label { font-size: 12px; font-weight: bold; color: #1e3a8a; }
+    .row-2 { display: flex; gap: 8px; }
+    .row-2 > * { flex: 1; }
+    #board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 28vh; overflow-y: auto; }
+    .meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .task-item:last-child { border-bottom: none; }
+    .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .cal-btn { background: #dcfce7; color: #166534; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .edit-btn { background: #dbeafe; color: #1d4ed8; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    #chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: white; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+    .sys-tag { font-size: 11px; color: #6b7280; text-align: center; margin: 2px 0; }
+    .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #f3f4f6; overflow-x: auto; }
+    .quick-btn { flex: 1; white-space: nowrap; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .quick-btn.primary { background: #2563eb; color: white; border-color: #2563eb; }
+    footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #e5e7eb; }
+    #msg-input { flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 14px; outline: none; }
+    #send-btn { background: #2563eb; color: white; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; }
 
     /* 跳出式表單視窗（Modal）樣式 */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 999; }
@@ -573,8 +574,7 @@ footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-t
             <div class="task-actions">
               <button class="cal-btn" onclick="exportTaskICS(${t.origIdx})">日曆</button>
               <button class="edit-btn" onclick="openEditModal(${t.origIdx})">編輯</button>
-              <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
-            </div>
+                          </div>
           </div>`;
         });
       }
@@ -632,18 +632,35 @@ footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-t
         return;
       }
 
-      const match = rawText.match(/^功課\[(.+?)\]已完成$/);
-      if (match) {
-        const target = match[1].trim();
-        const before = userData.tasks.length;
-        userData.tasks = userData.tasks.filter(t => !t.name.includes(target));
-        if (userData.tasks.length < before) {
-          saveData();
-          appendMsg(`✅ 太棒了！已將【${target}】標記為完成並自動重排順序！`, "bot");
-        } else {
-          appendMsg(`⚠️ 找不到包含【${target}】的功課喔！`, "bot");
+      // 同時支援嚴格指令「功課[名稱]已完成」與自然講法（如「影音已完成」、「英文作業做完了」）
+      const strictMatch = rawText.match(/^功課\[(.+?)\]已完成$/);
+      const naturalMatch = !strictMatch && !/[沒未不]/.test(rawText)
+        ? rawText.match(/^(?:我把)?(.+?)(?:已經|已)?(?:完成|做完|寫完|搞定)了?$/)
+        : null;
+
+      if (strictMatch || naturalMatch) {
+        const rawTarget = strictMatch ? strictMatch[1] : naturalMatch[1];
+        // 移除口語前綴字詞與方括號，避免比對不到任務名稱
+        const target = rawTarget
+          .replace(/^(?:功課|作業|任務|行程)\s*/g, "")
+          .replace(/^\[|\]$/g, "")
+          .trim();
+
+        if (target) {
+          const before = userData.tasks.length;
+          const remaining = userData.tasks.filter(t => !t.name.includes(target));
+
+          // 嚴格指令無論是否找到都會回覆；自然句只在真的對應到看板任務時直接刪除，否則交給 AI 判斷
+          if (remaining.length < before) {
+            userData.tasks = remaining;
+            saveData();
+            appendMsg(`✅ 太棒了！已將【${target}】標記為完成並自動重排順序！`, "bot");
+            return;
+          } else if (strictMatch) {
+            appendMsg(`⚠️ 找不到包含【${target}】的功課喔！`, "bot");
+            return;
+          }
         }
-        return;
       }
 
       if (!config.apiKey) {
@@ -670,7 +687,8 @@ footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-t
         現在時間：${getNowStr()}。目前所有待辦資料（含預估耗時 duration_min）：${JSON.stringify(userData)}。
         規則：
         1. 當使用者透過表單新增或修改行程，並請你「安排或重排適合的執行時段」時，請綜合考量【截止時間】、【預估消耗時間】以及【目前其他任務的緊急程度與空閒時段】，明確建議一個具體的開始與結束時間點！
-        2. 因為表單已經幫使用者把任務存好或覆蓋更新了，除非使用者要求修改其他任務，否則不用重複輸出 [UPDATE_DATA]。`;
+        2. 只有在「使用者透過自然語言聊天」要求新增、修改、完成／刪除任務或設定空閒時間時，才在回覆最後附上 [UPDATE_DATA]{"free_time":"...","tasks":[...]}[/UPDATE_DATA]（請輸出合法 JSON，不要用程式碼區塊包裹，也不要在文字裡提到代碼或寫「以下是最新資料：」）；前端會自動隱藏此標記並同步更新看板。若使用者是透過表單新增或修改（表單已自動存檔），請不要重複輸出 [UPDATE_DATA]。
+        3. 產生 [UPDATE_DATA] 時，除非使用者要求，否則請保留未異動任務原本的 deadline、duration_min、remind_before 與 reminded 欄位值。`;
 
         const messages = [
           { role: "system", content: sysPrompt },
@@ -686,7 +704,73 @@ footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-t
         const data = await res.json();
         if (data.error) throw new Error(data.error.message);
 
-        let reply = data.choices[0].message.content;
+        let reply = data.choices[0].message.content || "";
+
+        // 解析並隱藏 AI 回傳的 [UPDATE_DATA]...[/UPDATE_DATA] 區塊，同步更新上方看板
+        let updatedByAI = false;
+        let parseError = false;
+        // \x60{3} 代表三個反引號，用來兼容模型偶爾多包一層 Markdown 程式碼區塊的情況
+        const updateRegex = /\[UPDATE_DATA\]\s*(?:\x60{3}(?:json)?\s*)?([\s\S]*?)(?:\s*\x60{3})?\s*\[\/UPDATE_DATA\]/gi;
+
+        reply = reply.replace(updateRegex, (_, jsonStr) => {
+          try {
+            const parsed = JSON.parse(jsonStr.trim());
+            if (parsed && typeof parsed === "object") {
+              if (typeof parsed.free_time === "string" && parsed.free_time.trim()) {
+                userData.free_time = parsed.free_time.trim();
+              }
+              if (Array.isArray(parsed.tasks)) {
+                // 逐筆驗證並補齊欄位型態，避免 AI 少給欄位導致看板或提醒異常
+                userData.tasks = parsed.tasks
+                  .filter(t => t && typeof t.name === "string" && t.name.trim())
+                  .map(t => {
+                    const hasRemind =
+                      t.remind_before !== undefined &&
+                      t.remind_before !== null &&
+                      t.remind_before !== "" &&
+                      !isNaN(Number(t.remind_before)) &&
+                      Number(t.remind_before) >= 0;
+                    const remindBefore = hasRemind ? parseInt(t.remind_before, 10) : null;
+                    const durationMin =
+                      t.duration_min !== undefined &&
+                      !isNaN(Number(t.duration_min)) &&
+                      Number(t.duration_min) > 0
+                        ? parseInt(t.duration_min, 10)
+                        : 60;
+                    return {
+                      name: t.name.trim(),
+                      deadline: typeof t.deadline === "string" ? t.deadline.trim() : "",
+                      duration_min: durationMin,
+                      remind_before: remindBefore,
+                      reminded: hasRemind ? Boolean(t.reminded) : true
+                    };
+                  });
+              }
+              updatedByAI = true;
+            }
+          } catch (err) {
+            // JSON 格式異常時保留原本資料，防止意外清空待辦清單
+            console.error("UPDATE_DATA 解析失敗:", err);
+            parseError = true;
+          }
+          // 回傳空字串，將整段代碼從對話訊息中移除
+          return "";
+        });
+
+        // 清除可能殘留的單邊標籤與多餘換行
+        reply = reply.replace(/\[\/?UPDATE_DATA\]/gi, "").replace(/\n{3,}/g, "\n\n").trim();
+
+        if (updatedByAI) {
+          saveData();
+          appendSysTag("🔄 已自動同步更新上方待辦清單！");
+        } else if (parseError) {
+          appendSysTag("⚠️ AI 更新資料格式異常，已保留原清單，建議直接點看板按鈕修改或刪除。");
+        }
+
+        if (!reply) {
+          reply = updatedByAI ? "✅ 已幫你更新上方待辦清單囉！" : "已完成處理。";
+        }
+
         chatHistory.push({ role: "user", content: rawText }, { role: "assistant", content: reply });
         appendMsg(reply, "bot");
       } catch (err) {
