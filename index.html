@@ -5,47 +5,48 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>AI 智慧時間管理與角色秘書</title>
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#3e668f" />
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: #f3f4f6; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
-    header { background: #2563eb; color: white; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-    .header-btns { display: flex; gap: 6px; }
-    .btn-sm { background: rgba(255,255,255,0.22); border: none; color: white; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-    .panel { background: #dbeafe; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 1px solid #bfdbfe; font-size: 13px; }
-    .panel input, .panel select { width: 100%; padding: 8px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 14px; background: white; }
-    .panel label { font-size: 12px; font-weight: bold; color: #1e3a8a; }
+    body { margin: 0; background: #fff2d0; color: #1f2937; display: flex; flex-direction: column; height: 100dvh; }
+    header { background: #3e668f; color: #ffffff; padding: 12px 14px; font-size: 16px; font-weight: bold; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .header-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .btn-sm { background: #81a9ee; border: none; color: #1f2937; font-weight: bold; padding: 6px 9px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .panel { background: #aab4e7; padding: 10px 14px; display: none; flex-direction: column; gap: 8px; border-bottom: 2px solid #81a9ee; font-size: 13px; }
+    .panel input, .panel select { width: 100%; padding: 8px; border: 1px solid #3e668f; border-radius: 6px; font-size: 14px; background: #ffffff; color: #1f2937; }
+    .panel label { font-size: 12px; font-weight: bold; color: #1f2937; }
     .row-2 { display: flex; gap: 8px; }
-    .row-2 > * { flex: 1; }
-    #board { background: white; margin: 8px 10px; padding: 10px 12px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-height: 28vh; overflow-y: auto; }
-    .meta { font-size: 12px; color: #4b5563; margin-bottom: 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
-    .task-item { padding: 6px 0; border-bottom: 1px dashed #e5e7eb; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .row-2 > * { flex: 1; min-width: 0; }
+    #board { background: #ffffff; margin: 8px 10px; padding: 10px 12px; border-radius: 12px; box-shadow: 0 2px 6px rgba(62,102,143,0.12); max-height: 30vh; overflow-y: auto; }
+    .meta { font-size: 12px; color: #3e668f; margin-bottom: 6px; border-bottom: 1px solid #aab4e7; padding-bottom: 6px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+    .task-item { padding: 6px 0; border-bottom: 1px dashed #aab4e7; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .task-item:last-child { border-bottom: none; }
+    .task-info { flex: 1; min-width: 0; word-break: break-word; }
     .task-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .cal-btn { background: #dcfce7; color: #166534; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-    .edit-btn { background: #dbeafe; color: #1d4ed8; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
-    .del-btn { background: #fee2e2; color: #b91c1c; border: none; padding: 4px 7px; border-radius: 6px; font-size: 11px; cursor: pointer; }
+    .cal-btn { background: #f8fafc; color: #1f2937; border: 1px solid #9ca3af; padding: 4px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap; cursor: pointer; }
+    .edit-btn { background: #ffdb83; color: #1f2937; border: 1px solid #eab308; padding: 4px 6px; border-radius: 6px; font-size: 11px; font-weight: bold; white-space: nowrap; cursor: pointer; }
+    .del-btn { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; padding: 4px 6px; border-radius: 6px; font-size: 11px; white-space: nowrap; cursor: pointer; }
     #chat { flex: 1; overflow-y: auto; padding: 8px 14px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-    .user { align-self: flex-end; background: #2563eb; color: white; border-bottom-right-radius: 4px; }
-    .bot { align-self: flex-start; background: white; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .sys-tag { font-size: 11px; color: #6b7280; text-align: center; margin: 2px 0; }
-    .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #f3f4f6; overflow-x: auto; }
-    .quick-btn { flex: 1; white-space: nowrap; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
-    .quick-btn.primary { background: #2563eb; color: white; border-color: #2563eb; }
-    footer { background: white; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #e5e7eb; }
-    #msg-input { flex: 1; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 20px; font-size: 14px; outline: none; }
-    #send-btn { background: #2563eb; color: white; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; }
+    .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .user { align-self: flex-end; background: #3e668f; color: #ffffff; border-bottom-right-radius: 4px; }
+    .bot { align-self: flex-start; background: #ffffff; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(62,102,143,0.12); }
+    .sys-tag { font-size: 11px; color: #3e668f; text-align: center; margin: 2px 0; }
+    .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #fff2d0; overflow-x: auto; }
+    .quick-btn { flex: 1; white-space: nowrap; background: #aab4e7; color: #1f2937; border: 1px solid #81a9ee; padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
+    .quick-btn.primary { background: #3e668f; color: #ffffff; border-color: #3e668f; }
+    footer { background: #fff2d0; padding: 8px 10px; display: flex; gap: 8px; border-top: 1px solid #ffdb83; }
+    #msg-input { flex: 1; padding: 9px 12px; border: 1px solid #aab4e7; border-radius: 20px; font-size: 14px; outline: none; background: #ffffff; color: #1f2937; }
+    #send-btn { background: #3e668f; color: #ffffff; border: none; padding: 0 16px; border-radius: 20px; font-weight: bold; font-size: 14px; cursor: pointer; flex-shrink: 0; }
 
     /* 跳出式表單視窗（Modal）樣式 */
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; justify-content: center; align-items: center; padding: 16px; z-index: 999; }
-    .modal-card { background: white; width: 100%; max-width: 400px; border-radius: 14px; padding: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 10px; }
-    .modal-title { font-size: 17px; font-weight: bold; color: #1e3a8a; display: flex; justify-content: space-between; align-items: center; }
+    .modal-card { background: #ffffff; width: 100%; max-width: 400px; border-radius: 14px; padding: 16px; box-shadow: 0 10px 25px rgba(62,102,143,0.25); display: flex; flex-direction: column; gap: 10px; }
+    .modal-title { font-size: 17px; font-weight: bold; color: #3e668f; display: flex; justify-content: space-between; align-items: center; }
     .modal-card label { font-size: 12px; font-weight: bold; color: #374151; margin-bottom: -6px; }
-    .modal-card input, .modal-card select { width: 100%; padding: 9px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; background: #f9fafb; }
+    .modal-card input, .modal-card select { width: 100%; padding: 9px; border: 1px solid #aab4e7; border-radius: 8px; font-size: 14px; background: #fffdf5; color: #1f2937; }
     .modal-actions { display: flex; gap: 8px; margin-top: 4px; }
     .btn-cancel { flex: 1; background: #e5e7eb; color: #374151; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
-    .btn-submit { flex: 2; background: #2563eb; color: white; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+    .btn-submit { flex: 2; background: #3e668f; color: #ffffff; border: none; padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -68,7 +69,7 @@
       </select>
     </div>
     <input type="text" id="role-persona" placeholder="性格口吻 (如: 傲嬌、熱血、充滿哲理)" />
-    <button class="btn-sm" style="background:#2563eb; padding:8px; font-weight:bold;" onclick="saveSettings()">💾 儲存設定並套用角色</button>
+    <button class="btn-sm" style="background:#3e668f; color:#ffffff; padding:8px; font-weight:bold;" onclick="saveSettings()">💾 儲存設定並套用角色</button>
   </div>
 
   <!-- 緊急程度時間管理看板 -->
@@ -96,7 +97,7 @@
     <div class="modal-card">
       <div class="modal-title">
         <span>📅 安排新行程表單</span>
-        <button style="background:none;border:none;font-size:18px;cursor:pointer;" onclick="closeScheduleModal()">✖</button>
+        <button style="background:none;border:none;font-size:18px;cursor:pointer;color:#3e668f;" onclick="closeScheduleModal()">✖</button>
       </div>
 
       <label>📌 行程名字</label>
@@ -192,6 +193,13 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+    }
+
+    // 將 AI 回覆的 **粗體** 正確渲染為 <strong> 標籤（先跳脫 HTML 防護安全）
+    function formatBotText(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\*\*([^\n]+?)\*\*/g, "<strong>$1</strong>");
+      return safe;
     }
 
     function parseDeadlineMs(deadlineStr) {
@@ -570,11 +578,12 @@
           const durTag = t.duration_min ? `⏳ 約${t.duration_min}分` : "";
           const remindTag = (t.remind_before !== undefined && t.remind_before !== null) ? `🔔 前${t.remind_before}分` : "🔕 未設提醒";
           html += `<div class="task-item">
-            <div><b>${i+1}. ${escapeHtml(t.name)}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${escapeHtml(t.deadline)} ｜ ${durTag} ${remindTag}</span></div>
+            <div class="task-info"><b>${i+1}. ${escapeHtml(t.name)}</b> — ${badge}<br><span style="font-size:11px;color:#6b7280;">${escapeHtml(t.deadline)} ｜ ${durTag} ${remindTag}</span></div>
             <div class="task-actions">
               <button class="cal-btn" onclick="exportTaskICS(${t.origIdx})">日曆</button>
               <button class="edit-btn" onclick="openEditModal(${t.origIdx})">編輯</button>
-                          </div>
+              <button class="del-btn" onclick="removeTaskByIndex(${t.origIdx})">刪除</button>
+            </div>
           </div>`;
         });
       }
@@ -585,7 +594,11 @@
       const chat = document.getElementById("chat");
       const div = document.createElement("div");
       div.className = `msg ${role}`;
-      div.textContent = text;
+      if (role === "bot") {
+        div.innerHTML = formatBotText(text);
+      } else {
+        div.textContent = text;
+      }
       chat.appendChild(div);
       chat.scrollTop = chat.scrollHeight;
     }
@@ -640,7 +653,6 @@
 
       if (strictMatch || naturalMatch) {
         const rawTarget = strictMatch ? strictMatch[1] : naturalMatch[1];
-        // 移除口語前綴字詞與方括號，避免比對不到任務名稱
         const target = rawTarget
           .replace(/^(?:功課|作業|任務|行程)\s*/g, "")
           .replace(/^\[|\]$/g, "")
@@ -650,7 +662,6 @@
           const before = userData.tasks.length;
           const remaining = userData.tasks.filter(t => !t.name.includes(target));
 
-          // 嚴格指令無論是否找到都會回覆；自然句只在真的對應到看板任務時直接刪除，否則交給 AI 判斷
           if (remaining.length < before) {
             userData.tasks = remaining;
             saveData();
@@ -709,7 +720,6 @@
         // 解析並隱藏 AI 回傳的 [UPDATE_DATA]...[/UPDATE_DATA] 區塊，同步更新上方看板
         let updatedByAI = false;
         let parseError = false;
-        // \x60{3} 代表三個反引號，用來兼容模型偶爾多包一層 Markdown 程式碼區塊的情況
         const updateRegex = /\[UPDATE_DATA\]\s*(?:\x60{3}(?:json)?\s*)?([\s\S]*?)(?:\s*\x60{3})?\s*\[\/UPDATE_DATA\]/gi;
 
         reply = reply.replace(updateRegex, (_, jsonStr) => {
@@ -720,7 +730,6 @@
                 userData.free_time = parsed.free_time.trim();
               }
               if (Array.isArray(parsed.tasks)) {
-                // 逐筆驗證並補齊欄位型態，避免 AI 少給欄位導致看板或提醒異常
                 userData.tasks = parsed.tasks
                   .filter(t => t && typeof t.name === "string" && t.name.trim())
                   .map(t => {
@@ -749,15 +758,12 @@
               updatedByAI = true;
             }
           } catch (err) {
-            // JSON 格式異常時保留原本資料，防止意外清空待辦清單
             console.error("UPDATE_DATA 解析失敗:", err);
             parseError = true;
           }
-          // 回傳空字串，將整段代碼從對話訊息中移除
           return "";
         });
 
-        // 清除可能殘留的單邊標籤與多餘換行
         reply = reply.replace(/\[\/?UPDATE_DATA\]/gi, "").replace(/\n{3,}/g, "\n\n").trim();
 
         if (updatedByAI) {
