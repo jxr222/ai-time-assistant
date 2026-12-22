@@ -30,6 +30,7 @@
     .msg { max-width: 84%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
     .user { align-self: flex-end; background: #3e668f; color: #ffffff; border-bottom-right-radius: 4px; }
     .bot { align-self: flex-start; background: #ffffff; color: #1f2937; border-bottom-left-radius: 4px; box-shadow: 0 1px 3px rgba(62,102,143,0.12); }
+    .bot strong { font-weight: 700; color: #111827; }
     .sys-tag { font-size: 11px; color: #3e668f; text-align: center; margin: 2px 0; }
     .quick-bar { padding: 6px 10px; display: flex; gap: 6px; background: #fff2d0; overflow-x: auto; }
     .quick-btn { flex: 1; white-space: nowrap; background: #aab4e7; color: #1f2937; border: 1px solid #81a9ee; padding: 8px 10px; border-radius: 8px; font-weight: bold; font-size: 12px; cursor: pointer; }
@@ -198,7 +199,12 @@
     // 將 AI 回覆的 **粗體** 正確渲染為 <strong> 標籤（先跳脫 HTML 防護安全）
     function formatBotText(text) {
       let safe = escapeHtml(text);
-      safe = safe.replace(/\*\*([^\n]+?)\*\*/g, "<strong>$1</strong>");
+      // 1. 若 AI 偶爾多加反斜線跳脫（\*\*），先還原成 **
+      safe = safe.replace(/\\\*\\\*/g, "**");
+      // 2. 先轉換同一行內成對的 **文字** 或全形 ＊＊文字＊＊
+      safe = safe.replace(/(?:\*\*|＊＊)([^\n]+?)(?:\*\*|＊＊)/g, "<strong>$1</strong>");
+      // 3. 再補轉換跨行成對的 **...**（放後面可避免誤吞其他行的單獨星號）
+      safe = safe.replace(/\*\*([\s\S]+?)\*\*/g, "<strong>$1</strong>");
       return safe;
     }
 
